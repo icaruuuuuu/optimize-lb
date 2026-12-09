@@ -33,69 +33,33 @@ def create_links(net, nodes_dict):
     net.addLink(nodes_dict['s4'], nodes_dict['s3'], addr1='00:00:00:00:00:11', addr2='00:00:00:00:00:12')
     net.addLink(nodes_dict['s4'], nodes_dict['h2'], addr1='00:00:00:00:00:13', addr2='00:00:00:00:00:14')
 
+def start_bmv2(node, p4_name, device_id, thrift_port, extra=""):
+    p4_source = f"/tmp/compile/{p4_name}.p4"
+    json_output = f"{p4_name}.json"
+
+    info(f'--> Compiling P4 for {node.name}...\n')
+    node.cmd(f'p4c --target bmv2 --arch v1model {p4_source}')
+
+    interfaces = [i for i in node.intfNames() if i != 'lo']
+
+    # sobe as interfaces ANTES de iniciar o switch
+    for intf in interfaces:
+        node.cmd(f'ip link set dev {intf} up')
+
+    if_args = " ".join(f"-i {idx+1}@{intf}" for idx, intf in enumerate(interfaces))
+    info(f'--> Starting simple_switch for {node.name}...\n')
+    node.cmd(f'simple_switch {extra} --log-file /tmp/{node.name} --log-flush '
+             f'--device-id {device_id} --thrift-port {thrift_port} '
+             f'{if_args} {json_output} &')
+    sleep(2)  # dá tempo de o switch subir e anexar as portas
+
 def post_init(nodes_dict):
     info('*** Compiling P4, starting simple_switch in BMv2 nodes and orchestrating via custom scripts\n')
     
-    bmv2_node = nodes_dict['s1']
-    
-    p4_source = "/tmp/compile/loadbalancer.p4"
-    json_output = "loadbalancer.json"
-    
-    info('--> Compiling P4 for s1...\n')
-    bmv2_node.cmd(f'p4c --target bmv2 --arch v1model {p4_source}')
-    
-    interfaces = [intf for intf in bmv2_node.intfNames() if intf != 'lo']
-    
-    if_args = " ".join([f"-i {idx}@{intf}" for idx, intf in enumerate(interfaces)])
-    
-    info('--> Starting simple_switch for s1...\n')
-    bmv2_node.cmd(f'simple_switch --device-id 1 --thrift-port 9091 {if_args} {json_output} &')
-    
-    bmv2_node = nodes_dict['s2']
-    
-    p4_source = "/tmp/compile/passthrough.p4"
-    json_output = "passthrough.json"
-    
-    info('--> Compiling P4 for s2...\n')
-    bmv2_node.cmd(f'p4c --target bmv2 --arch v1model {p4_source}')
-    
-    interfaces = [intf for intf in bmv2_node.intfNames() if intf != 'lo']
-    
-    if_args = " ".join([f"-i {idx}@{intf}" for idx, intf in enumerate(interfaces)])
-    
-    info('--> Starting simple_switch for s2...\n')
-    bmv2_node.cmd(f'simple_switch --device-id 2 --thrift-port 9092 {if_args} {json_output} &')
-    
-    bmv2_node = nodes_dict['s3']
-    
-    p4_source = "/tmp/compile/passthrough.p4"
-    json_output = "passthrough.json"
-    
-    info('--> Compiling P4 for s3...\n')
-    bmv2_node.cmd(f'p4c --target bmv2 --arch v1model {p4_source}')
-    
-    interfaces = [intf for intf in bmv2_node.intfNames() if intf != 'lo']
-    
-    if_args = " ".join([f"-i {idx}@{intf}" for idx, intf in enumerate(interfaces)])
-    
-    info('--> Starting simple_switch for s3...\n')
-    bmv2_node.cmd(f'simple_switch --device-id 3 --thrift-port 9093 {if_args} {json_output} &')
-    
-    bmv2_node = nodes_dict['s4']
-    
-    p4_source = "/tmp/compile/reflux.p4"
-    json_output = "reflux.json"
-    
-    info('--> Compiling P4 for s4...\n')
-    bmv2_node.cmd(f'p4c --target bmv2 --arch v1model {p4_source}')
-    
-    interfaces = [intf for intf in bmv2_node.intfNames() if intf != 'lo']
-    
-    if_args = " ".join([f"-i {idx}@{intf}" for idx, intf in enumerate(interfaces)])
-    
-    info('--> Starting simple_switch for s4...\n')
-    bmv2_node.cmd(f'simple_switch --device-id 4 --thrift-port 9094 {if_args} {json_output} &')
-    
+    start_bmv2(nodes_dict['s1'], 'loadbalancer', 1, 9091, extra="--pcap /tmp")
+    start_bmv2(nodes_dict['s2'], 'passthrough', 2, 9092, extra="--pcap /tmp")
+    start_bmv2(nodes_dict['s3'], 'passthrough', 3, 9093, extra="--pcap /tmp")
+    start_bmv2(nodes_dict['s4'], 'reflux', 4, 9094, extra="--pcap /tmp") 
 
     orchestrate(nodes_dict, duration)
     return

@@ -2,10 +2,10 @@
 #include <core.p4>
 #include <v1model.p4>
 
-const bit<9> PORT_S2 = 1;
-const bit<9> PORT_S3 = 2;
-const bit<9> PORT_H2 = 3;
-const bit<9> PORT_S1 = 0;
+const bit<9> PORT_S2 = 2;
+const bit<9> PORT_S3 = 3;
+const bit<9> PORT_H2 = 4;
+const bit<9> PORT_S1 = 1;
 
 struct metadata { }
 struct headers  { }
