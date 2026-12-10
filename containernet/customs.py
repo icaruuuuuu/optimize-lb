@@ -13,10 +13,10 @@ def orchestrate(nodes_dict, duration):
     s3 = nodes_dict['s3']
     s4 = nodes_dict['s4']
 
-    s1.cmd("echo 'set_queue_rate 1000' | simple_switch_CLI --thrift-port 9091")
-    s2.cmd("echo 'set_queue_rate 1000' | simple_switch_CLI --thrift-port 9092")
-    s3.cmd("echo 'set_queue_rate 1000' | simple_switch_CLI --thrift-port 9093")
-    s4.cmd("echo 'set_queue_rate 1000' | simple_switch_CLI --thrift-port 9094")
+    s1.cmd("echo 'set_queue_rate 20000' | simple_switch_CLI --thrift-port 9091")
+    s2.cmd("echo 'set_queue_rate 10000' | simple_switch_CLI --thrift-port 9092")
+    s3.cmd("echo 'set_queue_rate 10000' | simple_switch_CLI --thrift-port 9093")
+    s4.cmd("echo 'set_queue_rate 20000' | simple_switch_CLI --thrift-port 9094")
 
     h2.cmd("arp -s 10.0.0.1 00:00:00:00:00:02")
     h1.cmd("arp -s 10.0.0.2 00:00:00:00:00:14")
@@ -37,17 +37,17 @@ def orchestrate(nodes_dict, duration):
 
     h2.cmd("iperf3 -s >> /tmp/iperf-err &")
     sleep(1)
-    h1.cmd("iperf3 -c 10.0.0.2 -J -P 3 --logfile /tmp/h1-iperf-$(date +'%Y%m%d_%H%M%S').json >> /tmp/iperf-err &")
+    h1.cmd("iperf3 -c 10.0.0.2 -J -P 3 -u -b 32M --logfile /tmp/h1-iperf-$(date +'%Y%m%d_%H%M%S').json >> /tmp/iperf-err &")
 
     sleep(int(duration/2))
 
-    s2.cmd("echo 'set_queue_rate 300' | simple_switch_CLI --thrift-port 9092")
-    s3.cmd("echo 'set_queue_rate 900' | simple_switch_CLI --thrift-port 9093")
+    s2.cmd("echo 'set_queue_rate 3000' | simple_switch_CLI --thrift-port 9092")
+    s3.cmd("echo 'set_queue_rate 9000' | simple_switch_CLI --thrift-port 9093")
 
     sleep(int(duration/5))
 
-    s2.cmd("echo 'set_queue_rate 1000' | simple_switch_CLI --thrift-port 9092")
-    s3.cmd("echo 'set_queue_rate 1000' | simple_switch_CLI --thrift-port 9093")
+    s2.cmd("echo 'set_queue_rate 10000' | simple_switch_CLI --thrift-port 9092")
+    s3.cmd("echo 'set_queue_rate 10000' | simple_switch_CLI --thrift-port 9093")
 
     sleep(int(duration/2 - duration/5))
 
