@@ -1,3 +1,5 @@
+from time import sleep
+
 def orchestrate(nodes_dict, duration):
     """ 
     Insert custom orchestration here.
@@ -11,23 +13,10 @@ def orchestrate(nodes_dict, duration):
     s3 = nodes_dict['s3']
     s4 = nodes_dict['s4']
 
-    s1.cmd("ip link set s1-eth0 up")
-    s1.cmd("ip link set s1-eth1 up")
-    s1.cmd("ip link set s1-eth2 up")
-    s1.cmd("ip link set s1-eth3 up")
-
-    s2.cmd("ip link set s2-eth0 up")
-    s2.cmd("ip link set s2-eth1 up")
-
-    s3.cmd("ip link set s3-eth0 up")
-    s3.cmd("ip link set s3-eth1 up")
-
-    s4.cmd("ip link set s4-eth0 up")
-    s4.cmd("ip link set s4-eth1 up")
-    s4.cmd("ip link set s4-eth2 up")
-    s4.cmd("ip link set s4-eth3 up")
-
-
+    s1.cmd("echo 'set_queue_rate 1000' | simple_switch_CLI --thrift-port 9091")
+    s2.cmd("echo 'set_queue_rate 1000' | simple_switch_CLI --thrift-port 9092")
+    s3.cmd("echo 'set_queue_rate 1000' | simple_switch_CLI --thrift-port 9093")
+    s4.cmd("echo 'set_queue_rate 1000' | simple_switch_CLI --thrift-port 9094")
 
     h2.cmd("arp -s 10.0.0.1 00:00:00:00:00:02")
     h1.cmd("arp -s 10.0.0.2 00:00:00:00:00:14")
@@ -43,6 +32,25 @@ def orchestrate(nodes_dict, duration):
     h1.cmd("tcpdump -i h1-eth0 -s0 -nn -e -l -w /tmp/dump-h1-$(date +'%Y%m%d_%H%M%S').pcap &")
     h2.cmd("tcpdump -i h2-eth0 -s0 -nn -e -l -w /tmp/dump-h2-$(date +'%Y%m%d_%H%M%S').pcap &")
 
-    h2.cmd("python3 scripts/receiver.py --iface h2-eth0 --output /tmp/telemetry.csv &")
-    h1.cmd("python3 scripts/sender.py --iface h1-eth0 --dst-ip 10.0.0.2 --dst-mac 00:00:00:00:00:14 &")
+    # h2.cmd("python3 scripts/receiver.py --iface h2-eth0 --output /tmp/telemetry.csv &")
+    # h1.cmd("python3 scripts/sender.py --iface h1-eth0 --dst-ip 10.0.0.2 --dst-mac 00:00:00:00:00:14 &")
+
+    h2.cmd("iperf3 -s >> /tmp/iperf-err &")
+    sleep(1)
+    h1.cmd("iperf3 -c 10.0.0.2 -J -P 3 --logfile /tmp/h1-iperf-$(date +'%Y%m%d_%H%M%S').json >> /tmp/iperf-err &")
+
+    sleep(int(duration/2))
+
+    s2.cmd("echo 'set_queue_rate 300' | simple_switch_CLI --thrift-port 9092")
+    s3.cmd("echo 'set_queue_rate 900' | simple_switch_CLI --thrift-port 9093")
+
+    sleep(int(duration/5))
+
+    s2.cmd("echo 'set_queue_rate 1000' | simple_switch_CLI --thrift-port 9092")
+    s3.cmd("echo 'set_queue_rate 1000' | simple_switch_CLI --thrift-port 9093")
+
+    sleep(int(duration/2 - duration/5))
+
+    h1.cmd('killall -SIGINT tcpdump')
+    h2.cmd('killall -SIGINT tcpdump iperf3')
     return

@@ -15,6 +15,7 @@ RUN apt-get update && apt-get install -y \
     tcpdump \
     tcpreplay\
     ethtool \
+    iperf3 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY scripts /scripts

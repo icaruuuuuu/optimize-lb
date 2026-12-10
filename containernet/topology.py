@@ -90,7 +90,7 @@ def main():
 
     info('*** Starting Mininet CLI\n')
     CLI(net)
-    sleep(duration)
+    # sleep(duration)
 
     info('*** Stopping the network\n')
     net.stop()
